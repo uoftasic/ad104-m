@@ -4,7 +4,8 @@ Draw a CMOS inverter as a chip layout in Magic and get it through DRC and LVS,
 then place and route four standard cells by hand. Students work in Magic's GUI,
 with the mouse, keys, menus and dialogs, and run DRC, extraction and LVS
 themselves; each lab's `make` grades the result. This is the Magic version of
-AD104; a KLayout version, AD104-K, is being written.
+AD104. AD104-K, in KLayout, is the version going forward. It is published at
+<https://uoftasic.com/ad104-k/>.
 
 **Published at <https://uoftasic.com/ad104-m/>.** Part of the
 [UofT ASIC Team](https://uoftasic.com) education materials. Students start at the

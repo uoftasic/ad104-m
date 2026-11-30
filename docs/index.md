@@ -10,7 +10,8 @@ with a reference version of the inverter you draw. In Lab 05 you compare that re
 foundry's inverter in area and delay, and you can then run the same comparison on yours. In the
 capstone you place four standard cells and route them by hand.
 
-This is AD104-M, the Magic version of AD104. A KLayout version, AD104-K, is being written.
+This is AD104-M, the Magic version of AD104. [AD104-K](https://uoftasic.com/ad104-k/), in KLayout, is
+the version going forward.
 
 This course is part of the **UofT ASIC Team** education materials, and it's published at
 **https://uoftasic.com/ad104-m/**. The labs run inside the shared **workspace** you set up in
