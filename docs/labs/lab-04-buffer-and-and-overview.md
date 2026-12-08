@@ -218,7 +218,7 @@ How do you give the block, rather than the cells inside it, its own pins?
      block      DRC default  DRC full   LVS                       contains
      --------------------------------   ------------------------  ----------------------------
      ok my_buf            0         0   match                     my_inv, my_inv
-        my_and2           0         0   Top level cell failed pin matching  my_inv, my_nand2
+        my_and2           0         0   Netlists do not match     my_inv, my_nand2
 
    FAIL  my_and2 has no port called A, B, X. Its ports are: VGND VPWR.
    ```

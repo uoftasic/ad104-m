@@ -1,7 +1,7 @@
 #!/bin/bash
 # KLayout screenshot rig: Xvfb + fluxbox + KLayout + xdotool steps -> PNGs.
 #
-# Runs INSIDE the asic-edu/gui-rig:2026.08 container (or any IIC-OSIC-TOOLS
+# Runs INSIDE the asic-edu/gui-rig:2026.11 container (or any IIC-OSIC-TOOLS
 # image with Xvfb, fluxbox, xdotool and ImageMagick). The host-side wrapper
 # is run_rig.sh next to this file; README.md documents the step language.
 #

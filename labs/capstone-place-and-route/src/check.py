@@ -14,6 +14,7 @@ EXPECTED_CELLS = {
     "sky130_fd_sc_hd__and2_0": 2,
     "sky130_fd_sc_hd__buf_1": 1,
 }
+PINS = ("CLK", "D", "A", "B", "Y", "VGND", "VPWR")
 
 
 def read_report():
@@ -148,9 +149,14 @@ def main() -> int:
                 f"{rep['full']} violations under the full rule set: " + "; ".join(rep["why"])
             )
     if verdict != "match":
-        if "pin matching" in verdict:
+        # netgen 1.5.323 (2026.08 image) said "failed pin matching" when the block had
+        # none of the pins; 1.5.332 (2026.11) says "Netlists do not match" there.
+        if "pin matching" in verdict or not set(PINS) <= set(ports):
+            lead = ("netgen matched the circuit and could not match the pins."
+                    if "pin matching" in verdict else
+                    "netgen could not pair your block's pins with the schematic's.")
             problems.append(
-                "netgen matched the circuit and could not match the pins. Every one of\n"
+                lead + " Every one of\n"
                 "      CLK D A B Y VGND VPWR has to be a label on a shape painted in the top\n"
                 "      cell. A label over a standard cell's rail or pin stays in your block,\n"
                 "      but with no shape of your block's under it Magic moves it onto empty\n"

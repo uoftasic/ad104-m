@@ -8,7 +8,7 @@
 #   RIG_WS     folder mounted at /w, standing in for the workspace's /foss/designs
 #              (required; README.md says how to make one). If it has env.sh, that is
 #              sourced first (PDK switch, KLAYOUT_PATH with the plugin, KMP_PDKS).
-#   RIG_IMAGE  default asic-edu/gui-rig:2026.08 (hpretl/iic-osic-tools:2026.08 + fluxbox,
+#   RIG_IMAGE  default asic-edu/gui-rig:2026.11 (hpretl/iic-osic-tools:2026.11 + fluxbox,
 #              xterm, x11 utils, ImageMagick)
 #   RIG_DISPLAY, RIG_GEOM, RIG_DPI as in rig.sh (RIG_DISPLAY with its colon: ":66")
 #
@@ -23,7 +23,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 steps=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); shift
 out=$1; shift; mkdir -p "$out"; out=$(cd "$out" && pwd)
 ws=$(cd "$RIG_WS" && pwd)
-image=${RIG_IMAGE:-asic-edu/gui-rig:2026.08}
+image=${RIG_IMAGE:-asic-edu/gui-rig:2026.11}
 name=klayout-rig-$$
 # timeout: the container can never outlive a hung step by more than 15 minutes
 exec timeout 900 docker run --rm --name "$name" --cpus 2 --memory 3g \

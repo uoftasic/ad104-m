@@ -122,7 +122,7 @@ What does a row of four standard cells look like before you wire anything?
          ports                  (none)
          DRC, default rule set  0
          DRC, full rule set     32
-         LVS                    Top level cell failed pin matching
+         LVS                    Netlists do not match
 
          rules broken:
            All nwells must contain metal-connected N+ taps (nwell.4)
@@ -285,15 +285,14 @@ pad, and join the two pads with metal1. Start with net `Q`.
    `Drc → DRC update` after each net.
 
 8. Save the block: `File → Save...`. Magic asks about each cell it counts as changed, one dialog
-   at a time, and that includes the library cells. For `datapath`, click `write`. For each
-   `sky130_fd_sc_hd__...` cell, click `skip`: those `.mag` files are the foundry's, in the PDK,
-   and you didn't change them. (If you click `write` on one by mistake, Magic prints that the
-   file `is read_only and cannot be written` and goes on to the next dialog.)
+   at a time. For `datapath`, click `write`. The library cells are the foundry's, read-only in the
+   PDK, and you didn't change them, so Magic doesn't ask about them. If a dialog does name a
+   `sky130_fd_sc_hd__...` cell, click `skip`. (If you click `write` on one by mistake, Magic
+   prints that the file `is read_only and cannot be written` and goes on to the next dialog.)
 
-   ![Magic's save dialog: sky130_fd_sc_hd__and2_0 : write, autowrite, flush, skip, or abort command? with buttons write, flush, skip, abort, autowrite](../assets/img/ad104-cap-06-save-foundry-cell.png)
+   ![Magic's save dialog: datapath : write, autowrite, flush, skip, or abort command? with buttons write, flush, skip, abort, autowrite](../assets/img/ad104-cap-06-save-datapath.png)
 
-   *The first of the save dialogs asks about a library cell. Click `skip` for every
-   `sky130_fd_sc_hd__` cell and `write` for `datapath`.*
+   *The save dialog for your block. Click `write`.*
 
 9. Run `make layout`. If DRC reports a violation, use its rule name to find out what's wrong,
    fix it in Magic, save, and run it again.
@@ -366,12 +365,12 @@ How does your block get pins of its own?
 
    </details>
 
-5. Save (`skip` for the library cells, `write` for `datapath`) and run `make layout`. You should
+5. Save (`write` for `datapath`) and run `make layout`. You should
    see `ports (none)`.
 
    A label is a name written on geometry, while a **port** is a name that the extractor puts on
    the `.subckt` line. Without ports, `make layout` reports `ports (none)` and LVS fails with
-   `Top level cell failed pin matching`, and the printed advice about putting labels on the top
+   `Netlists do not match`, and the printed advice about putting labels on the top
    cell's own geometry won't help, because yours already are.
 
 6. Turn the labels into ports. This is a separate step, and it's the one everybody skips. Click in
@@ -406,9 +405,9 @@ How does your block get pins of its own?
    order your block has.
 
 **You should see** `ports` listing `CLK`, `D`, `A`, `B`, `Y`, `VGND` and `VPWR`, default DRC at
-0, and the full rule set still at 32. LVS has moved on from `failed pin matching` to
-`Netlists do not match`: the block's pins are all there now, and the taps you add in Part 5 fix
-the rest.
+0, and the full rule set still at 32. LVS still says `Netlists do not match`, but the advice under
+it has moved on from labels to tap cells: the block's pins are all there now, and the taps you add
+in Part 5 fix the rest.
 
 ## Part 5: Add the tap cells
 
@@ -497,7 +496,7 @@ in Lab 01 on the foundry's own inverter.
    Final result: Circuits match uniquely.
    ```
 
-8. Save (`skip` for the library cells, `write` for `datapath`) and run `make layout`.
+8. Save (`write` for `datapath`) and run `make layout`.
 
 **You should see** `DRC=0` under `DRC Complete` in Magic, `Circuits match uniquely.` from netgen,
 and from `make layout` 0 under both rule sets and `match` in LVS.
@@ -527,10 +526,10 @@ How fast can you clock what you built?
 
      HOW FAST CAN YOU CLOCK IT
 
-         CLK rise -> Y rise        536.17 ps    (measured on your extracted layout)
+         CLK rise -> Y rise        601.05 ps    (measured on your extracted layout)
          D setup at the flop       103.32 ps    (sky130_fd_sc_hd__tt_025C_1v80.lib)
-         shortest legal period     639.49 ps
-         f_max                    1563.75 MHz
+         shortest legal period     704.37 ps
+         f_max                    1419.71 MHz
    ```
 
    Your routing differs from the reference's, so your delay and `f_max` will differ in the last
@@ -547,20 +546,20 @@ How fast can you clock what you built?
    points out, that is the same Liberty file the digital track synthesises against in
    [DD103](https://uoftasic.com/dd103/).
 
-3. Divide your `CLK rise -> Y rise` by the foundry cell's `one stage` delay from Lab 05 (32.8 ps
+3. Divide your `CLK rise -> Y rise` by the foundry cell's `one stage` delay from Lab 05 (34.48 ps
    on that page), and write down how many inverter delays it is. Why do four gates add up to
    that many?
 
    <details>
    <summary>Answer</summary>
 
-   With the numbers on these pages, 536 ps is 16 inverter delays. Most of it is the flip-flop's
+   With the numbers on these pages, 601 ps is 17 inverter delays. Most of it is the flip-flop's
    clock-to-Q, and the `and2_0` cells you were given are the weakest AND in the library.
    Swapping in `and2_2` would win back some of that time, at the cost of more area.
 
    </details>
 
-**You should see** an `f_max` printed. The reference block gives 1563.75 MHz.
+**You should see** an `f_max` printed. The reference block gives 1419.71 MHz.
 
 ## Part 7: Write the GDS
 
@@ -615,7 +614,7 @@ Questions:
 
   </details>
 
-- Name three reasons a real chip runs at a fraction of your 1.56 GHz.
+- Name three reasons a real chip runs at a fraction of your 1.42 GHz.
 
   <details>
   <summary>Answer</summary>

@@ -161,7 +161,7 @@ drc_check
 hover_center; key equal; pause 1; ct 3
 tm "net n2"
 say "save, make layout"
-save_block cap-06-save-foundry-cell
+save_block cap-06-save-datapath
 run_make layout
 tm "Part 3"
 

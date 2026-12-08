@@ -93,18 +93,19 @@ Do your own measurements give the numbers Part 1 used?
    .subckt my_inv A Y VPWR VGND
    X0 Y A VGND VGND sky130_fd_pr__nfet_01v8 ad=0.715 pd=3.5 as=0.6175 ps=3.2 w=0.65 l=0.15
    X1 Y A VPWR VPWR sky130_fd_pr__pfet_01v8_hvt ad=1.1 pd=4.2 as=0.95 ps=3.9 w=1 l=0.15
-   C0 VPWR Y 0.06413f
-   C1 VPWR A 0.10808f
-   C2 Y A 0.02272f
-   C3 Y VGND 0.33997f
-   C4 VPWR VGND 1.32518f
+   C0 VPWR A 0.10808f
+   C1 VPWR Y 0.06727f
+   C2 A Y 0.02936f
+   C3 Y VGND 0.20685f
+   C4 A VGND 0.27253f
+   C5 VPWR VGND 1.33952f
    .ends
    ```
 
    The `C` lines can come out in another order in your file; the values are the same.
 
 **You should see** `3.000 x 6.000` on the `microns:` line, `ad=0.715` and `ad=1.1` on the two
-transistor lines, and five `C` lines.
+transistor lines, and six `C` lines.
 
 ## Part 3: Measure and extract the foundry's cell
 
@@ -148,14 +149,14 @@ What does Magic extract from the foundry's `inv_1`?
    .subckt sky130_fd_sc_hd__inv_1 A VGND VNB VPB VPWR Y
    X0 Y A VGND VNB sky130_fd_pr__nfet_01v8 ad=0.169 pd=1.82 as=0.169 ps=1.82 w=0.65 l=0.15
    X1 Y A VPWR VPB sky130_fd_pr__pfet_01v8_hvt ad=0.26 pd=2.52 as=0.26 ps=2.52 w=1 l=0.15
-   C0 VPWR Y 0.07413f
+   C0 VPB A 0.04506f
    ...
-   C13 VPB VNB 0.33898f
+   C14 VPB VNB 0.33898f
    .ends
    ```
 
-**You should see** `1.380 x 2.720`, then `ad=0.169` and `ad=0.26` on the transistor lines and 14
-`C` lines, against the Lab 03 cell's five.
+**You should see** `1.380 x 2.720`, then `ad=0.169` and `ad=0.26` on the transistor lines and 15
+`C` lines, against the Lab 03 cell's six.
 
 ## Part 4: Run the comparison
 
@@ -193,18 +194,18 @@ Does the measurement agree with your arithmetic?
         drain junction area                 1.1          0.26 um2      4.23 x
         drain junction perim                4.2          2.52 um       1.67 x
 
-     extracted capacitance, total          1.86         1.424 fF       1.31 x
-          ... of it on the output        0.4268        0.3519 fF       1.21 x
+     extracted capacitance, total         2.024         1.563 fF       1.29 x
+          ... of it on the output        0.3035        0.3889 fF       0.78 x
 
      DELAY, fan-out of 4
-     t_pHL                                37.32         33.95 ps       1.10 x
-     t_pLH                                88.43         81.51 ps       1.08 x
-     average                              62.88         57.73 ps       1.09 x
+     t_pHL                                40.21         35.98 ps       1.12 x
+     t_pLH                                95.44          86.4 ps       1.10 x
+     average                              67.82         61.19 ps       1.11 x
 
      RING OSCILLATOR, 31 stages, nothing but the cell driving itself
-     period                                2640          2034 ps       1.30 x
-     frequency                            378.8         491.7 MHz      0.77 x
-     one stage                            42.58          32.8 ps       1.30 x
+     period                                2720          2138 ps       1.27 x
+     frequency                            367.6         467.8 MHz      0.79 x
+     one stage                            43.88         34.48 ps       1.27 x
      ...
 
    PASS  Both cells extracted with parasitics, both simulated, and the
@@ -227,8 +228,8 @@ drain junction area rows, matching your Part 1 ratios to rounding, and `make` en
 Why does the same drawing cost more delay in one test than in the other?
 
 1. Find the two delay ratios in your table: the fan-out 4 `average` row and the ring
-   `one stage` row. On this page they are 1.09 x at fan-out 4 and 1.30 x in the ring, so the
-   cell is 9 % slower in one test and 30 % slower in the other. Compare yours with the guess you
+   `one stage` row. On this page they are 1.11 x at fan-out 4 and 1.27 x in the ring, so the
+   cell is 11 % slower in one test and 27 % slower in the other. Compare yours with the guess you
    wrote down in Part 1.
 
 2. Work out why the two ratios differ before you read the `WHAT TO TAKE FROM THIS` block at the
@@ -256,17 +257,17 @@ Where does the extra capacitance live?
 1. Find the two capacitance rows in your table:
 
    ```
-     extracted capacitance, total          1.86         1.424 fF       1.31 x
-          ... of it on the output        0.4268        0.3519 fF       1.21 x
+     extracted capacitance, total         2.024         1.563 fF       1.29 x
+          ... of it on the output        0.3035        0.3889 fF       0.78 x
    ```
 
-2. Add up the values of the five `C` lines in `my_inv_pex.spice` from Part 2: they come to the
-   1.86 fF in the `total` row. The three that have `Y` as one end add up to the 0.4268 fF on the
-   output. The 14 lines of `inv_1_pex.spice` make the foundry's column the same way.
+2. Add up the values of the six `C` lines in `my_inv_pex.spice` from Part 2: they come to the
+   2.024 fF in the `total` row. The three that have `Y` as one end add up to the 0.3035 fF on the
+   output. The 15 lines of `inv_1_pex.spice` make the foundry's column the same way.
 
 3. Compare the two rows with the drain junction areas from Part 1. Your cell has more extracted
-   capacitance than the foundry's, but only 1.2 to 1.3 times as much, even though its drain
-   junctions are 4.23 times the size. As
+   capacitance than the foundry's in total, but only 1.3 times as much, and less of it on the
+   output, even though its drain junctions are 4.23 times the size. As
    [Area, parasitics and delay](../guide/what-your-drawing-costs.md#where-the-femtofarads-come-from)
    explains, the extracted `C` elements are the capacitance of the wiring and the well, and the
    drain junctions aren't among them.
@@ -306,14 +307,13 @@ source and no external load, only the cell driving one copy of itself.
    <details>
    <summary>Answer</summary>
 
-   For the table on this page: 2640.2 ps / 62 = 42.58 ps for your cell, and
-   2033.6 ps / 62 = 32.80 ps for the foundry's, which the table prints as `32.8`. The table
-   rounds the periods to 2640 and 2034, which is why dividing the rounded numbers gives 42.58 and
-   32.81.
+   For the table on this page: 2720.4 ps / 62 = 43.88 ps for your cell, and
+   2137.8 ps / 62 = 34.48 ps for the foundry's. The table rounds the periods to 2720 and 2138,
+   which is why dividing the rounded numbers gives 43.87 for your cell.
 
    </details>
 
-The foundry's 33 picoseconds is the floor for this process at 1.8 V: it's the delay of one gate
+The foundry's 34 picoseconds is the floor for this process at 1.8 V: it's the delay of one gate
 driving nothing but a copy of itself. The capstone's timing numbers are multiples of it, and
 [What sets the clock frequency](../guide/why-the-clock-cannot-go-faster.md) builds on it.
 

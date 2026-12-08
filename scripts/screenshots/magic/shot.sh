@@ -7,7 +7,7 @@
 #   -s SRC    folder mounted read-only at /src, that `work` copies from
 #             (default: the repo or worktree this script is in, three folders up)
 #   -o OUT    where PNGs, .txt readouts and rig.log go (default: ./out)
-#   -i IMAGE  default asic-edu/gui-rig:2026.08 (hpretl/iic-osic-tools:2026.08 plus fluxbox,
+#   -i IMAGE  default asic-edu/gui-rig:2026.11 (hpretl/iic-osic-tools:2026.11 plus fluxbox,
 #             xterm, x11 utilities and ImageMagick)
 #
 # All step files run in one container, one after the other, so they share the screen and
@@ -19,7 +19,7 @@ set -euo pipefail
 RIG_DIR="$(cd "$(dirname "$0")" && pwd)"
 SRC="$(cd "$RIG_DIR/../../.." && pwd)"
 OUT=./out
-IMAGE=asic-edu/gui-rig:2026.08
+IMAGE=asic-edu/gui-rig:2026.11
 while getopts "s:o:i:" opt; do
     case "$opt" in
         s) SRC="$OPTARG" ;;

@@ -48,7 +48,7 @@ four cells placed and no wires, it prints:
 ```
       DRC, default rule set  0
       DRC, full rule set     32
-      LVS                    Top level cell failed pin matching
+      LVS                    Netlists do not match
 ```
 
 The default rule set finds zero errors in that geometry and the full rule set finds thirty-two.

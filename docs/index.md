@@ -24,8 +24,8 @@ This course is part of the **UofT ASIC Team** education materials, and it's publ
 | **Who it's for** | Analog-track students who have finished AD103 |
 | **Track** | Analog |
 | **Prerequisites** | [IC101](https://uoftasic.com/ic101/) → [AD101](https://uoftasic.com/ad101/) → [AD102](https://uoftasic.com/ad102/) → [AD103](https://uoftasic.com/ad103/), in that order |
-| **Main tool** | **Magic** 8.3.681, the layout editor. We assume you haven't used it before. [Getting started](guide/getting-started.md) explains how to open it, and [Drawing in Magic](guide/drawing-in-magic.md) teaches the mouse, keys and menus. |
-| **Also** | netgen for LVS, KLayout 0.30.11 for looking at GDS, ngspice 47 for measuring delay |
+| **Main tool** | **Magic** 8.3.706, the layout editor. We assume you haven't used it before. [Getting started](guide/getting-started.md) explains how to open it, and [Drawing in Magic](guide/drawing-in-magic.md) teaches the mouse, keys and menus. |
+| **Also** | netgen for LVS, KLayout 0.30.14 for looking at GDS, ngspice 47 for measuring delay |
 | **Math level** | Arithmetic. Every dimension in this course is a number of microns. |
 | **Time** | About 20 hours, self-paced |
 
@@ -64,8 +64,8 @@ what to include in your question.
 
 ## The workbench
 
-This course is pinned to the workbench image **`hpretl/iic-osic-tools:2026.08`**, which ships
-**Magic 8.3.681**, **netgen 1.5.323**, **ngspice 47** and **KLayout 0.30.11**. You start it the
+This course is pinned to the workbench image **`hpretl/iic-osic-tools:2026.11`**, which ships
+**Magic 8.3.706**, **netgen 1.5.332**, **ngspice 47** and **KLayout 0.30.14**. You start it the
 way IC101 showed you, and Lab 01 has you load this course's environment in it and check the
 Magic, netgen and ngspice versions.
 
@@ -107,7 +107,7 @@ supply rails are purple metal1.*
    single new transistor, then build an inverter again from transistors that Magic's device
    generator draws.
 5. Compare the reference Lab 03 inverter against the foundry's, with parasitics extracted. You'll
-   find that the same transistors, drawn differently, take 4.8× the area and run 30 % slower in a
+   find that the same transistors, drawn differently, take 4.8× the area and run 27 % slower in a
    ring oscillator, a loop of inverters that measures the delay of one.
 6. Place and route four standard cells by hand, get the row clean, and measure the highest clock
    frequency your layout can run at.

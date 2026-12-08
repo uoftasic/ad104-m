@@ -210,6 +210,14 @@ def main() -> int:
                 "Netgen matched the circuit and could not match the pin lists. Usually a\n"
                 "      missing label: a shape with no name has no pin to match."
             )
+        elif missing:
+            # netgen 1.5.332 (2026.11 image) says "Netlists do not match" here, where
+            # 1.5.323 said "Top level cell failed pin matching".
+            problems.append(
+                f"Netgen could not pair the pin lists: the schematic has {', '.join(missing)}\n"
+                "      and your cell does not. Usually a missing label: a shape with no\n"
+                "      name has no pin to match."
+            )
         else:
             problems.append(
                 "LVS did not match. Read results/lvs.report from the bottom up - the\n"

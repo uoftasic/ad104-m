@@ -337,9 +337,9 @@ way to meet `li.5`. The A patch has to reach li's minimum area too (`li.6`).
    `Drc → DRC Complete`, then `Drc → DRC update`. Then switch back with `Drc → DRC Fast`.
 3. Save (`File → Save...`, then `write`), and run `make`.
 
-**You should see** DRC back to 0 under both rule sets, and LVS reporting
-`Top level cell failed pin matching.`, because the circuit is there but `A` and `Y` don't have
-names yet.
+**You should see** DRC back to 0 under both rule sets, and LVS still reporting
+`Netlists do not match.`, because `A` and `Y` don't have names yet and the PMOS is still the
+`pfet_01v8` from Part 4.
 
 ## Part 7: Name the pins
 
@@ -362,7 +362,8 @@ How does netgen know which shape is `A` and which is `Y`?
    layer that covers all of it can be the well underneath, which is a supply net. If your gate
    contact sits below the n-well's edge, as the reference cell's does, that is the p-well: the
    console prints `Moving label "A" from space to pwell`, the VGND net takes the name A, and
-   `make` lists no VGND port and reports `mismatched pins: A <-> VGND`.
+   `make` lists no VGND port. Once the PMOS is fixed in Part 8, `make` also reports
+   `mismatched pins: A <-> VGND`.
 
 2. Do the same for `Y`, with the box on the Y run. The window remembers the size, `locali`
    and the ticked `enable`, and moves the port number on to 4, so this time you only change
