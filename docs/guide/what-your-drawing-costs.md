@@ -15,7 +15,7 @@ both. The devices are the same, and yours takes 4.8 times the area.*
 
 ## The numbers
 
-Lab 05 runs the extraction and both simulations and prints this table:
+Lab 05 runs the extraction and the simulations and prints this table:
 
 | | yours | the foundry's | ratio |
 |---|---|---|---|
@@ -26,7 +26,9 @@ Lab 05 runs the extraction and both simulations and prints this table:
 | PMOS W / L | 1 / 0.15 | 1 / 0.15 | 1.00 × |
 | NMOS drain junction area | 0.715 µm² | 0.169 µm² | 4.23 × |
 | PMOS drain junction area | 1.1 µm² | 0.26 µm² | 4.23 × |
-| extracted capacitance, total | 2.024 fF | 1.563 fF | 1.29 × |
+| wiring capacitance on the output (`C` lines) | 0.3035 fF | 0.3889 fF | 0.78 × |
+| output node, junctions and gate included | 3.28 fF | 2.082 fF | 1.58 × |
+| input node, junctions and gate included | 2.282 fF | 2.191 fF | 1.04 × |
 | **FO4 delay, average** | **67.82 ps** | **61.19 ps** | **1.11 ×** |
 | **ring-oscillator stage delay** | **43.88 ps** | **34.48 ps** | **1.27 ×** |
 
@@ -46,17 +48,22 @@ output. That load has two parts:
 - **the load you brought with you**: your own drain junctions and your own wiring, which have to
   be charged whether anything is connected or not
 
-Your layout controls only the second part, and for a given layout it stays close to a fixed
-number of femtofarads.
+Your layout sets most of the second part, and for a given layout it stays close to a fixed
+number of femtofarads. In Lab 05 the cells downstream are copies of the cell under test, so the
+layout also sets a little of the first part, through the wiring on each input.
 
-In a **fan-out of 4 (FO4)** test, the output drives four copies of the same cell. The gate
-capacitance of those four copies dominates the load, and it's the same for both cells because
-their W and L are the same. The Lab 03 cell's extra junction area is then only a small share of
-the total, so it comes out 11 % behind.
+In a **fan-out of 4 (FO4)** test, the output drives four copies of the same cell. The input
+capacitance of those four copies dominates the load, and it's nearly the same for both cells:
+their gates are identical because W and L are, and only their input wiring differs, which puts
+the two input nodes 4 % apart. The Lab 03 cell's output node carries 1.2 fF more than the
+foundry's, but against four inputs of about 2.2 fF each that is a small share of the load, so it
+comes out 11 % behind.
 
 **A ring oscillator** is a loop in which each stage drives exactly one copy of itself and nothing
-else. With only one gate downstream, the self-load is a much bigger fraction of the total, so the
-4.23 × junction area shows up in full and the Lab 03 cell comes out 27 % behind.
+else. With only one input downstream, the self-load is a much bigger fraction of the total, and
+the Lab 03 cell comes out 27 % behind. Adding the output node and the input node from the table
+gives a load 1.30 × the foundry's for the ring and 1.14 × for fan-out 4, close to the two delay
+ratios.
 
 > **Layout parasitics act roughly like a fixed extra load, so they're lost in the noise when a
 > gate drives something big, and they dominate when it drives something small.**
@@ -81,23 +88,29 @@ C5 VPWR VGND 1.33952f         ... 15 lines in total
 (Magic doesn't always write the `C` lines in the same order, so your run may number them
 differently, but the values don't change from run to run.)
 
-The Lab 03 cell's total is higher, 2.024 fF against 1.563 fF, but the part that Lab 05 prints as
-*"of it on the output"* is lower: 0.3035 fF against 0.3889 fF for the foundry's. Neither ratio,
-1.29 × and 0.78 ×, comes anywhere near the 4.23 × of the drain junction areas.
+These capacitors are the **wiring** and the well: between one wire and another, from the wires
+down to the substrate and the well (the lines ending in `VNB` and `VPB` in the foundry's list),
+and between the well and the substrate. Only the ones on a net that switches cost delay. In an
+inverter that means `A` and `Y`. The biggest line in the Lab 03 cell, `VPWR VGND`, is mostly its
+n-well against the substrate, and both of its ends sit at a supply voltage.
 
-That's because the extracted capacitors don't include the drain junctions. They are the
-capacitance of the **wiring** and the well: between one wire and another, from the wires down to
-the substrate and the well (the lines ending in `VNB` and `VPB` in the foundry's list), and
-between the well and the substrate. The **junction capacitance** of the source and drain
-diffusions lives inside the device model instead, which computes it from the `ad`, `as`, `pd` and
-`ps` parameters, and the Lab 03 cell's values for those are 4.23 × theirs.
+On the output the Lab 03 cell has *less* of this capacitance than the foundry's: 0.3035 fF
+against 0.3889 fF. The foundry packs its output wire 0.17 µm from the wires that tie the sources
+to the supplies, and two wires that close together make a capacitor (the `VPWR Y` and `Y VGND`
+lines). The Lab 03 cell's output wire is 1.36 µm from them, so its coupling to them is smaller.
+
+What the `C` lines leave out is the **junction capacitance** of the source and drain diffusions.
+It lives inside the device model, which computes it from the `ad`, `as`, `pd` and `ps`
+parameters, and the Lab 03 cell's values for those are up to 4.23 × the foundry's. Lab 05
+simulates each cell's output with the model included and finds 3.28 fF on the Lab 03 cell
+against 2.082 fF on the foundry's. Take the `C` lines away and the transistors carry 2.98 fF
+against 1.69 fF. Their gates are the same, so that 1.28 fF difference is the drain junctions.
 
 Adding it up:
 
-- The extracted capacitance is against you by 1.3 times in total, and on the output it isn't
-  against you at all.
-- Junction capacitance is strongly against you, by a factor of four.
-- Junction capacitance is also the bigger of the two numbers.
+- On the output, the wiring capacitance is in your favour, by 0.09 fF.
+- The junction capacitance is against you, by about 1.28 fF.
+- The junction difference is the larger one, so your output node carries 1.58 × the foundry's.
 
 You can't read this off the parasitic netlist, because the junction capacitance isn't in it. You
 have to simulate both cells to see the total, which is why Lab 05 runs the simulations.
@@ -122,4 +135,4 @@ a price on that choice. These are the points to take away:
    schematic is decided by the layout.
 2. **The cost of a loose layout is small per gate and very large per chip.**
 3. **You can measure it.** Measuring the gap between your cell and the foundry's takes one `make`
-   and about half a minute, so you don't have to argue about it.
+   and about 40 seconds, so you don't have to argue about it.

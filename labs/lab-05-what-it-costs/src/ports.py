@@ -5,7 +5,7 @@ reference cell in mag/my_inv.mag lists them as A Y VPWR VGND, but a cell drawn
 by following Lab 03 lists them as VGND VPWR A Y, because the frame it started
 from already had VGND and VPWR labelled. A deck that connected the terminals in
 the wrong order would simulate the wrong circuit without raising any error, so
-both decks read the order out of results/my_inv.pex.spice instead of assuming
+all three decks read the order out of results/my_inv.pex.spice instead of assuming
 it. Lab 04's src/mktb.py does the same for the AND gate.
 """
 from __future__ import annotations

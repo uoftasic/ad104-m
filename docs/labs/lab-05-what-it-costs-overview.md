@@ -13,16 +13,15 @@ Package: [`labs/lab-05-what-it-costs/`](https://github.com/uoftasic/ad104-m/tree
 - Get [Lab 03](../labs/lab-03-draw-an-inverter-overview.md) to `PASS`.
 - Read [Area, parasitics and delay](../guide/what-your-drawing-costs.md). This lab also uses
   [Extraction](../guide/extraction-is-reverse-engineering.md).
-- Have paper or a text file ready for the numbers you work out in Parts 1 and 7.
+- Have paper or a text file ready for the numbers you work out in Parts 1, 5, 6 and 7.
 - Open two terminals. You run `make` in one, in `labs/lab-05-what-it-costs`. You start Magic and
   read files in the other, in its `mag/` folder.
 
 **Time:** about 1.25 hours, an estimate, not counting the optional Parts 8 and 9. Each full `make`
-takes about half a minute (27 to 39 s on seven timed clean runs, depending on what else the
-machine is doing). Nearly all of that time goes on the two ngspice runs, about 13 s for the
-fan-out deck and 15 s for the two ring oscillators, which between them have 62 extracted
-subcircuits to simulate for 20 ns of transient. Each run starts by reading the whole SKY130 model
-library.
+takes about 40 s (37 to 45 s on four timed clean runs, depending on what else the machine is
+doing). Nearly all of that time goes on the three ngspice runs, 12 to 17 s each: the fan-out deck,
+the two ring oscillators, and the deck that measures each cell's capacitance. Each run starts by
+reading the whole SKY130 model library.
 
 ## Part 1: Predict the price
 
@@ -37,7 +36,7 @@ How much does the drawing cost in area, judging only from numbers you have alrea
    ratios and write them down.
 
 3. Guess how much slower the Lab 03 cell will be. Is it closer to the area ratio, the junction
-   ratio, or much less than either? Write down a number, because Part 5 compares it with the
+   ratio, or much less than either? Write down a number, because Part 6 compares it with the
    measurement.
 
 **You should see** three ratios and a guess in your notes. Part 4 checks the ratios against the
@@ -169,8 +168,10 @@ Does the measurement agree with your arithmetic?
    make
    ```
 
-   `make` runs the same extraction you just typed, on both cells, then simulates them. By default
-   it compares the **reference** Lab 03 inverter, in `mag/my_inv.mag`, with the foundry's, so the
+   `make` runs the same extraction you just typed, on both cells, then simulates them three ways:
+   each cell driving four copies of itself, each cell in a ring oscillator, and each cell on its
+   own to measure the capacitance on its input and output. By default it compares the
+   **reference** Lab 03 inverter, in `mag/my_inv.mag`, with the foundry's, so the
    `yours` column is the reference cell's: the one you measured in Part 2. Part 8 (optional) swaps
    in your own file instead. The run prints:
 
@@ -194,8 +195,13 @@ Does the measurement agree with your arithmetic?
         drain junction area                 1.1          0.26 um2      4.23 x
         drain junction perim                4.2          2.52 um       1.67 x
 
-     extracted capacitance, total         2.024         1.563 fF       1.29 x
-          ... of it on the output        0.3035        0.3889 fF       0.78 x
+     CAPACITANCE, from the C lines (wiring and well)
+        on the output Y                  0.3035        0.3889 fF       0.78 x
+        on the input A                     0.41        0.3191 fF       1.28 x
+        between supply nets                1.34        0.9027 fF       1.48 x
+     CAPACITANCE, simulated: the C lines plus the junctions and gate
+        output node Y                      3.28         2.082 fF       1.58 x
+        input node A                      2.282         2.191 fF       1.04 x
 
      DELAY, fan-out of 4
      t_pHL                                40.21         35.98 ps       1.12 x
@@ -223,7 +229,87 @@ Does the measurement agree with your arithmetic?
 **You should see** `1.00 x` on every W and L row, `4.80 x` for the cell area and `4.23 x` on both
 drain junction area rows, matching your Part 1 ratios to rounding, and `make` ending in `PASS`.
 
-## Part 5: Compare the two delay rows
+## Part 5: Sort the capacitors
+
+Where does each cell's capacitance sit, and which of it costs delay?
+
+A capacitor costs delay only if the gate has to charge it when it switches, so what matters is
+which nets each `C` line connects. In an inverter only `A` and `Y` change voltage. `VPWR`,
+`VGND` and the foundry's well nets `VPB` and `VNB` stay where the supply holds them.
+
+1. Sort the six `C` lines of `my_inv_pex.spice` from Part 2 into three groups: the lines with `Y`
+   at one end, the lines with `A` at one end, and the lines between two supply nets. The `A Y`
+   line goes in both of the first two groups. Add up each group.
+
+2. Do the same with the 15 lines of `inv_1_pex.spice` from Part 3, where `VPB` and `VNB` count as
+   supply nets.
+
+3. Compare your six sums with the three `from the C lines` rows of the table. The `C` lines can
+   come out in another order in your files, but the sums are the same.
+
+4. In both cells the biggest group is the one between supply nets. Why does it cost no delay,
+   and why is the Lab 03 cell's so much bigger?
+
+   <details>
+   <summary>Answer</summary>
+
+   Both ends of those capacitors stay at fixed voltages, so nothing charges them when the
+   inverter switches. In the Lab 03 cell the group is a single line, `VPWR VGND`, 1.34 fF, and
+   most of it is the n-well, which is tied to `VPWR`, against the substrate, which is tied to
+   `VGND`. That n-well is 3.00 × 3.00 µm. The foundry's is about a third of that area, and its
+   capacitance to the substrate is the `VPB VNB` line, 0.33898 fF.
+
+   </details>
+
+5. On the output, the foundry's cell has more `C`-line capacitance than the Lab 03 cell:
+   0.3889 fF against 0.3035 fF. Find the three largest of `inv_1`'s lines on `Y`, and work out why
+   before you open the answer. Hint: look at where `Y`'s local interconnect runs in each cell,
+   and how far it is from the nearest other net.
+
+   <details>
+   <summary>Answer</summary>
+
+   The three largest are `VPWR Y` (0.12759 fF), `Y VGND` (0.09986 fF) and `Y VNB` (0.0961 fF).
+   In `inv_1` the output's local interconnect runs 0.17 µm, the minimum `li` spacing, from the
+   strips that tie the two sources to `VPWR` and `VGND`, along most of their length. Two wires
+   side by side form a capacitor, and the closer they are the bigger it is. In the Lab 03 cell
+   the output's strip is 1.36 µm from the source strips. Packed wires cost wiring capacitance,
+   so on the output the foundry's cell has more of it.
+
+   On the input it goes the other way: the Lab 03 cell's gate poly runs further over the
+   substrate outside the transistors, which gives its `A VGND` line 0.27253 fF against
+   0.13301 fF on `inv_1`'s `A VNB`.
+
+   </details>
+
+6. Now read the two `simulated` rows. `make` measures each cell's output and input with the
+   transistor models included, which adds the capacitance the `C` lines leave out: the drain
+   junctions, which the model works out from `ad`, `pd`, `as` and `ps` on each device line, and
+   the gate's capacitance to the drain. For each cell, subtract the `on the output Y` row from the `output node Y` row and
+   write down what is left. That's the capacitance inside the transistor models on the output.
+
+7. The gates are the same in both cells, because W and L are, so the difference between your two
+   remainders is the drain junctions. Compare it with the 4.23 × of the drain junction areas, and
+   with the difference between the two `on the output Y` rows.
+
+   <details>
+   <summary>Answer</summary>
+
+   For the table on this page: 3.28 − 0.3035 = 2.98 fF for the Lab 03 cell and
+   2.082 − 0.3889 = 1.69 fF for the foundry's, so the Lab 03 cell's drain junctions add about
+   1.28 fF. Its `C` lines on the output are 0.09 fF less than the foundry's, so the junctions
+   outweigh the wiring more than ten times over, and the Lab 03 cell's output node carries
+   1.58 × the foundry's. The remainders don't differ by 4.23 ×, because each also holds the
+   gate's share, which is the same for both, and because junction capacitance depends on the
+   perimeter `pd` as well as the area, where the ratios are smaller (1.92 × and 1.67 ×).
+
+   </details>
+
+**You should see** your group sums match the table's three `from the C lines` rows, and the
+Lab 03 cell's output node carry about 1.2 fF more than the foundry's: about 1.3 fF more drain
+junction, less the 0.09 fF its wiring saves.
+
+## Part 6: Compare the two delay rows
 
 Why does the same drawing cost more delay in one test than in the other?
 
@@ -233,60 +319,42 @@ Why does the same drawing cost more delay in one test than in the other?
    wrote down in Part 1.
 
 2. Work out why the two ratios differ before you read the `WHAT TO TAKE FROM THIS` block at the
-   end of your `make` output, because that block gives the answer. Hint: a gate's delay is how
-   long it takes to charge whatever hangs off its output, and that load has two parts: what you
-   are driving, and what you brought with you.
+   end of your `make` output (the listing in Part 4 leaves it out at `...`), because that block
+   gives the answer. Hint: a gate's delay is how long it takes to charge whatever hangs off its
+   output, and that load has two parts: what you are driving, and what you brought with you.
 
    <details>
    <summary>Answer</summary>
 
-   At fan-out 4 most of the load is the four downstream gates, and their input capacitance is the
-   same whichever cell is driving them. In the ring each stage drives one gate and nothing else,
-   so your 4.23 × junction area makes up a large share of the total load.
+   What you brought with you is your own output node, and the Lab 03 cell's carries 1.58 × the
+   foundry's. What you drive is the inputs of the next cells, which are nearly the same for both
+   (the `input node A` row, 1.04 ×). At fan-out 4 the four inputs are most of the load, so your
+   bigger output node is a small share of it. In the ring each stage drives one input and
+   nothing else, so your output node is a large share of the total.
    [Area, parasitics and delay](../guide/what-your-drawing-costs.md#fo4-delay-and-ring-oscillator-delay)
    has the full explanation.
 
    </details>
 
-**You should see** that the self-loaded test (the ring) shows the bigger penalty.
-
-## Part 6: Look at the capacitors
-
-Where does the extra capacitance live?
-
-1. Find the two capacitance rows in your table:
-
-   ```
-     extracted capacitance, total         2.024         1.563 fF       1.29 x
-          ... of it on the output        0.3035        0.3889 fF       0.78 x
-   ```
-
-2. Add up the values of the six `C` lines in `my_inv_pex.spice` from Part 2: they come to the
-   2.024 fF in the `total` row. The three that have `Y` as one end add up to the 0.3035 fF on the
-   output. The 15 lines of `inv_1_pex.spice` make the foundry's column the same way.
-
-3. Compare the two rows with the drain junction areas from Part 1. Your cell has more extracted
-   capacitance than the foundry's in total, but only 1.3 times as much, and less of it on the
-   output, even though its drain junctions are 4.23 times the size. As
-   [Area, parasitics and delay](../guide/what-your-drawing-costs.md#where-the-femtofarads-come-from)
-   explains, the extracted `C` elements are the capacitance of the wiring and the well, and the
-   drain junctions aren't among them.
-
-4. Where does the junction capacitance of the source and drain diffusions live, and why isn't it
-   in the `C` lines?
+3. Check the answer with numbers. A gate's delay goes roughly with the capacitance it charges,
+   so from the two `simulated` rows work out the load in each test and its ratio: one output and
+   one input for the ring, one output and four inputs for fan-out 4. Write both ratios down and
+   compare them with the two delay ratios.
 
    <details>
    <summary>Answer</summary>
 
-   It's inside the device model, which computes it from the `ad`, `as`, `pd` and `ps` parameters
-   on each device line, and your drain areas are 4.23 × theirs. Because it lives in the model, you
-   can't read it off the parasitic netlist; the only way to see its effect is to simulate, which
-   is why this lab does.
+   For the table on this page, the ring's load is 3.28 + 2.282 = 5.56 fF for the Lab 03 cell
+   and 2.082 + 2.191 = 4.27 fF for the foundry's, a ratio of 1.30. At fan-out 4 it's
+   3.28 + 4 × 2.282 = 12.41 fF against 2.082 + 4 × 2.191 = 10.85 fF, a ratio of 1.14. Both
+   are a little above the measured delay ratios, 1.27 and 1.11, because delay doesn't follow
+   load exactly. The gap between the two load ratios is close to the gap between the two delay
+   ratios.
 
    </details>
 
-**You should see** the `C` lines for both cells add up to the table's capacitance rows, with no
-junction capacitance among them.
+**You should see** that the self-loaded test (the ring) shows the bigger penalty, and that the
+load ratios you worked out are close to the two delay ratios.
 
 ## Part 7: Read the ring oscillator
 
@@ -332,7 +400,7 @@ How does the cell you drew in Lab 03 compare?
 
    A cell drawn by following Lab 03 lists its ports as `VGND VPWR A Y`, because the frame you
    started from already had `VGND` and `VPWR` labelled, while the reference lists them as
-   `A Y VPWR VGND`. So `make` reads the order out of your extracted netlist, wires both decks
+   `A Y VPWR VGND`. So `make` reads the order out of your extracted netlist, wires all three decks
    around it, and prints it on its `wrote results/fo4.spice` line. If your cell is missing a
    port, `make` stops there instead and names the ports it found.
 
@@ -397,14 +465,14 @@ length and options.
 ## Finishing
 
 You're done when the area and drain-area ratios you worked out in Part 1 match the table's
-`cell area` and `drain junction area` rows, and the stage delays you worked out in Part 7 match
-its `one stage` row.
+`cell area` and `drain junction area` rows, the sums of `C` lines from Part 5 match its
+`from the C lines` rows, and the stage delays you worked out in Part 7 match its `one stage` row.
 
 Questions:
 
-- Why does the ring show a bigger penalty than fan-out 4? Part 5 answers it.
-- Where does junction capacitance live, and why is it not in the `C` lines? Part 6, step 4
-  answers it.
+- Why does the foundry's cell have more `C`-line capacitance on its output than the Lab 03
+  cell, and why is it still faster? Part 5, steps 5 and 7 answer it.
+- Why does the ring show a bigger penalty than fan-out 4? Part 6 answers it.
 
 Submit: nothing for this lab.
 
