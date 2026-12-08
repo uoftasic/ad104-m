@@ -322,9 +322,9 @@ netgen -batch lvs "my_inv.spice my_inv" "../spice/my_inv_sch.spice my_inv" \
 
 The three arguments are the layout netlist and its cell, the schematic netlist and its cell, and
 the PDK's setup file. netgen writes its report to `comp.out` in that folder; a fourth argument
-names a different report file, which is what `make` does. Look for `Circuits match uniquely.`,
-which means the layout and the schematic agree. If you get anything else, read the report from
-the bottom up.
+names a different report file, which is what `make` does. Look for `Circuits match uniquely.`
+with no `Property errors were found.` after it, which means the layout and the schematic agree.
+If you get anything else, read the report from the bottom up.
 
 ## KLayout (viewing)
 
