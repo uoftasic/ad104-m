@@ -17,7 +17,7 @@ Package: [`labs/lab-05-what-it-costs/`](https://github.com/uoftasic/ad104-m/tree
 - Open two terminals. You run `make` in one, in `labs/lab-05-what-it-costs`. You start Magic and
   read files in the other, in its `mag/` folder.
 
-**Time:** about 1.25 hours, an estimate, not counting the optional Parts 8 and 9. Each full `make`
+**Time:** about 2 hours, an estimate, not counting the optional Parts 8 and 9. Each full `make`
 takes about 40 s (37 to 45 s on four timed clean runs, depending on what else the machine is
 doing). Nearly all of that time goes on the three ngspice runs, 12 to 17 s each: the fan-out deck,
 the two ring oscillators, and the deck that measures each cell's capacitance. Each run starts by

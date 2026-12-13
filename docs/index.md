@@ -27,7 +27,7 @@ This course is part of the **UofT ASIC Team** education materials, and it's publ
 | **Main tool** | **Magic** 8.3.706, the layout editor. We assume you haven't used it before. [Getting started](guide/getting-started.md) explains how to open it, and [Drawing in Magic](guide/drawing-in-magic.md) teaches the mouse, keys and menus. |
 | **Also** | netgen for LVS, KLayout 0.30.14 for looking at GDS, ngspice 47 for measuring delay |
 | **Math level** | Arithmetic. Every dimension in this course is a number of microns. |
-| **Time** | About 20 hours, self-paced |
+| **Time** | About 21 hours, self-paced |
 
 ## Course path
 
@@ -46,7 +46,7 @@ yourself. Each lab lists the pages to read before you start it.
 | 7 | Read | [Instances and hierarchy](guide/cells-are-lego.md) | 30 min |
 | 8 | Do | [Lab 04: A buffer and an AND gate](labs/lab-04-buffer-and-and-overview.md). Wire an inverter and a NAND into a buffer and an AND gate without drawing a new transistor, then build an inverter from Magic's device generator. | 3 h |
 | 9 | Read | [Area, parasitics and delay](guide/what-your-drawing-costs.md) | 30 min |
-| 10 | Do | [Lab 05: What it costs](labs/lab-05-what-it-costs-overview.md). Work out what the drawing of the reference Lab 03 inverter costs in area, then measure what it costs in delay. | 1.25 h |
+| 10 | Do | [Lab 05: What it costs](labs/lab-05-what-it-costs-overview.md). Work out what the drawing of the reference Lab 03 inverter costs in area, then measure what it costs in delay. | 2 h |
 | 11 | Read | [Routing by hand](guide/routing-by-hand.md) · [What sets the clock frequency](guide/why-the-clock-cannot-go-faster.md) | 45 min |
 | 12 | Do | [Capstone: Place and route](labs/capstone-place-and-route-overview.md). Place four standard cells, route them by hand, and measure how fast the block can be clocked. | 3.5 h |
 
