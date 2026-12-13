@@ -14,6 +14,7 @@ EXPECTED_CELLS = {
     "sky130_fd_sc_hd__and2_0": 2,
     "sky130_fd_sc_hd__buf_1": 1,
 }
+PINS = ("CLK", "D", "A", "B", "Y", "VGND", "VPWR")
 
 
 def read_report():
@@ -56,15 +57,45 @@ def instances(cell):
     return counts, body.group(1).split()
 
 
+def property_errors(text: str) -> list[str]:
+    """netgen's property errors, one line per device parameter: a transistor wired
+    as in the schematic, with another W or L. netgen still ends with "Circuits
+    match uniquely." for these, then says "Property errors were found." (for a
+    cell inside the block, it lists the cell under "The following cells had
+    property errors:" instead), so a match alone is not a pass."""
+    found, cell, device = [], "", ""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("Subcircuit summary:") and i + 1 < len(lines):
+            m = re.match(r"Circuit 1:\s*(\S+)", lines[i + 1])
+            cell = m.group(1) if m else ""
+        m = re.match(r"(\S+?):(\S+) vs\. \S+?:(\S+):$", line)
+        if m:
+            kind = next((k for k in ("nfet", "pfet") if k in m.group(1)), m.group(1))
+            # A device in a subcell the cell places reads "n0/sky130_fd_pr__nfet_01v8:0": keep "n0".
+            name, ref = (n.split("/")[0] if "/" in n else "X" + n for n in m.group(2, 3))
+            device = (f"{kind} {name} in {cell}", ref)
+            continue
+        m = re.match(r"\s+(\w+) circuit1:\s*(\S+)\s+circuit2:\s*(\S+)", line)
+        if m and device:
+            name, unit = {"w": ("W", " um"), "l": ("L", " um")}.get(m.group(1).lower(), (m.group(1), ""))
+            found.append(f"{device[0]}: {name} = {m.group(2)}{unit}, and {m.group(3)}{unit} "
+                         f"in the schematic ({device[1]})")
+    if not found and re.search(r"Property errors were found|with property errors|cells had property errors", text):
+        found.append("netgen found property errors. Read the lines after \"with property errors\" in the report.")
+    return found
+
+
 def lvs():
     path = RESULTS / "lvs.report"
     if not path.exists():
-        return "no report"
+        return "no report", []
     text = path.read_text()
     if "Circuits match uniquely" in text:
-        return "match"
+        props = property_errors(text)
+        return ("wrong W or L" if props else "match"), props
     m = re.search(r"Final result:\s*(.+)", text)
-    return m.group(1).strip().rstrip(".") if m else "unknown"
+    return (m.group(1).strip().rstrip(".") if m else "unknown"), []
 
 
 def timing():
@@ -94,7 +125,7 @@ def main() -> int:
     rep = read_report()
     cell = rep.get("cell", args.cell)
     counts, ports = instances(cell)
-    verdict = lvs()
+    verdict, props = lvs()
     problems = []
 
     print()
@@ -147,10 +178,23 @@ def main() -> int:
             problems.append(
                 f"{rep['full']} violations under the full rule set: " + "; ".join(rep["why"])
             )
-    if verdict != "match":
-        if "pin matching" in verdict:
+    if props:
+        problems.append(
+            "netgen matched the circuit, and then found property errors: a transistor\n"
+            "      in a standard cell has a W or L that differs from the foundry's netlist.\n"
+            + "".join(f"        {p}\n" for p in props) +
+            "      The foundry's cells have to stay as the foundry drew them, so undo the\n"
+            "      change you made inside that cell."
+        )
+    elif verdict != "match":
+        # netgen 1.5.323 (2026.08 image) said "failed pin matching" when the block had
+        # none of the pins; 1.5.332 (2026.11) says "Netlists do not match" there.
+        if "pin matching" in verdict or not set(PINS) <= set(ports):
+            lead = ("netgen matched the circuit and could not match the pins."
+                    if "pin matching" in verdict else
+                    "netgen could not pair your block's pins with the schematic's.")
             problems.append(
-                "netgen matched the circuit and could not match the pins. Every one of\n"
+                lead + " Every one of\n"
                 "      CLK D A B Y VGND VPWR has to be a label on a shape painted in the top\n"
                 "      cell. A label over a standard cell's rail or pin stays in your block,\n"
                 "      but with no shape of your block's under it Magic moves it onto empty\n"

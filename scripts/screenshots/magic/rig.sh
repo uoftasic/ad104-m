@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside asic-edu/gui-rig:2026.08 (started by shot.sh). Starts a virtual screen with a
+# Runs inside asic-edu/gui-rig:2026.11 (started by shot.sh). Starts a virtual screen with a
 # window manager, then sources one or more step files, which drive Magic's GUI with the
 # functions below and write PNGs into /out.
 #

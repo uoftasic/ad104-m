@@ -19,7 +19,7 @@ you choose. AD104 takes that same inverter and asks where the silicon goes.
 ## The workbench
 
 Everything in this course runs in the noVNC desktop from IC101, which is the image
-`hpretl/iic-osic-tools:2026.08`. You start it the way IC101 showed you, open `http://localhost`
+`hpretl/iic-osic-tools:2026.11`. You start it the way IC101 showed you, open `http://localhost`
 in a browser, and type commands in the terminal on that desktop.
 
 The image can work with more than one manufacturing process, and the environment variable `$PDK`

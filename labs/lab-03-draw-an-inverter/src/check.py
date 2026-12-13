@@ -68,10 +68,39 @@ def read_netlist(cell: str):
     return ports, devices
 
 
+def property_errors(text: str) -> list[str]:
+    """netgen's property errors, one line per device parameter: a transistor wired
+    as in the schematic, with another W or L. netgen still ends with "Circuits
+    match uniquely." for these, then says "Property errors were found." (for a
+    cell inside the block, it lists the cell under "The following cells had
+    property errors:" instead), so a match alone is not a pass."""
+    found, cell, device = [], "", ""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("Subcircuit summary:") and i + 1 < len(lines):
+            m = re.match(r"Circuit 1:\s*(\S+)", lines[i + 1])
+            cell = m.group(1) if m else ""
+        m = re.match(r"(\S+?):(\S+) vs\. \S+?:(\S+):$", line)
+        if m:
+            kind = next((k for k in ("nfet", "pfet") if k in m.group(1)), m.group(1))
+            # A device in a subcell the cell places reads "n0/sky130_fd_pr__nfet_01v8:0": keep "n0".
+            name, ref = (n.split("/")[0] if "/" in n else "X" + n for n in m.group(2, 3))
+            device = (f"{kind} {name} in {cell}", ref)
+            continue
+        m = re.match(r"\s+(\w+) circuit1:\s*(\S+)\s+circuit2:\s*(\S+)", line)
+        if m and device:
+            name, unit = {"w": ("W", " um"), "l": ("L", " um")}.get(m.group(1).lower(), (m.group(1), ""))
+            found.append(f"{device[0]}: {name} = {m.group(2)}{unit}, and {m.group(3)}{unit} "
+                         f"in the schematic ({device[1]})")
+    if not found and re.search(r"Property errors were found|with property errors|cells had property errors", text):
+        found.append("netgen found property errors. Read the lines after \"with property errors\" in the report.")
+    return found
+
+
 def lvs_verdict(cell: str):
     path = RESULTS / ("lvs.report" if cell == "my_inv" else "lvs_ref.report")
     if not path.exists():
-        return "netgen wrote no report", ""
+        return "netgen wrote no report", "", []
     text = path.read_text()
     match = re.search(r"Final result:\s*(.+)", text)
     verdict = match.group(1).strip() if match else "unknown"
@@ -80,7 +109,8 @@ def lvs_verdict(cell: str):
         names = re.findall(r"^(\S+)\s+\|(\S+)\s+\*\*Mismatch\*\*", text, re.M)
         if names:
             detail = ", ".join(f"{a} <-> {b}" for a, b in names)
-    return verdict, detail
+    props = property_errors(text) if "Circuits match uniquely" in verdict else []
+    return verdict, detail, props
 
 
 def main() -> int:
@@ -90,7 +120,7 @@ def main() -> int:
 
     rep = read_report(args.cell)
     ports, devices = read_netlist(args.cell)
-    verdict, detail = lvs_verdict(args.cell)
+    verdict, detail, props = lvs_verdict(args.cell)
 
     problems: list[str] = []
 
@@ -123,9 +153,11 @@ def main() -> int:
             "      second crossing you did not mean to draw."
         )
 
+    sizes_reported = False
     for kind, group in (("nfet", nfets), ("pfet", pfets)):
         model, w, l = WANT[kind]
         for d in group:
+            sizes_reported |= abs(d["l"] - l) > 1e-9 or abs(d["w"] - w) > 1e-9
             if abs(d["l"] - l) > 1e-9:
                 problems.append(
                     f"{d['name']} has L = {d['l']:g} um, not {l:g}. L is the width of the poly stripe "
@@ -191,6 +223,10 @@ def main() -> int:
     print(f"      LVS                    {verdict}")
     if detail:
         print(f"        mismatched pins:     {detail}")
+    if props:
+        print("        property errors:")
+        for p in props:
+            print(f"          {p}")
     print()
 
     if "Circuits match uniquely" not in verdict:
@@ -210,12 +246,28 @@ def main() -> int:
                 "Netgen matched the circuit and could not match the pin lists. Usually a\n"
                 "      missing label: a shape with no name has no pin to match."
             )
+        elif missing:
+            # netgen 1.5.332 (2026.11 image) says "Netlists do not match" here, where
+            # 1.5.323 said "Top level cell failed pin matching".
+            problems.append(
+                f"Netgen could not pair the pin lists: the schematic has {', '.join(missing)}\n"
+                "      and your cell does not. Usually a missing label: a shape with no\n"
+                "      name has no pin to match."
+            )
         else:
             problems.append(
                 "LVS did not match. Read results/lvs.report from the bottom up - the\n"
                 "      last table before the verdict names the device or net that has no\n"
                 "      partner."
             )
+    elif props and not sizes_reported:
+        problems.append(
+            "Netgen matched the circuit, and then found property errors: a transistor\n"
+            "      is wired as in the schematic, with another W or L.\n"
+            + "".join(f"        {p}\n" for p in props) +
+            "      W is the height of the diffusion under the gate, and L is the width of\n"
+            "      the poly stripe where it crosses the diffusion."
+        )
 
     if not problems:
         print("PASS  Two transistors, the right flavours, the right W and L, four ports,")

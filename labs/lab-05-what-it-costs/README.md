@@ -16,8 +16,9 @@ cd ..
 make
 ```
 
-A clean run takes about half a minute (27 to 39 s on the seven we timed), and nearly all of that
-time goes into the two ngspice runs: the fan-out deck and the two 31-stage ring oscillators.
+A clean run takes about 40 s (37 to 45 s on the four we timed), and nearly all of that time goes
+into the three ngspice runs: the fan-out deck, the two 31-stage ring oscillators, and the deck that
+measures the capacitance on each cell's input and output.
 
 By default it compares the reference Lab 03 inverter, in `mag/my_inv.mag`, with the foundry's.
 To compare your own cell instead, copy it in with `make mine` and then run `make`:
@@ -28,7 +29,7 @@ make
 ```
 
 A cell drawn by following Lab 03 lists its ports as `VGND VPWR A Y`, and the reference lists them
-as `A Y VPWR VGND`, so both decks are wired around the order in your extracted netlist rather
+as `A Y VPWR VGND`, so all three decks are wired around the order in your extracted netlist rather
 than assuming one. `git checkout mag/my_inv.mag` puts the reference cell back.
 
 ## Targets
@@ -49,5 +50,6 @@ than assuming one. `git checkout mag/my_inv.mag` puts the reference cell back.
 | `spice/fo4.spice` | both cells driving four copies of themselves, in one deck |
 | `src/mkfo4.py` | copies that deck into `results/`, wired for your cell's port order |
 | `src/mkring.py` | writes two 31-stage ring oscillators |
-| `src/ports.py` | reads your cell's port order out of its extracted netlist, for both decks |
+| `src/mkcap.py` | writes a deck that measures the capacitance on each cell's input and output, transistors included |
+| `src/ports.py` | reads your cell's port order out of its extracted netlist, for all three decks |
 | `src/check.py` | reads everything and prints the comparison |

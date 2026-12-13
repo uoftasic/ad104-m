@@ -8,6 +8,7 @@ out of your own layout.
 """
 from __future__ import annotations
 
+import gzip
 import os
 import pathlib
 import re
@@ -46,9 +47,14 @@ MAP = {"CLK": "CLK", "D": "D", "A": "A", "B": "B", "Y": "Y", "VGND": "0", "VPWR"
 
 def setup_time() -> float | None:
     """The worst-case D-to-CLK setup constraint of sky130_fd_sc_hd__dfxtp_1, in ns."""
-    if not LIB.exists():
+    # The 2026.08 image has the file and a .gz copy; the 2026.11 image has only the .gz.
+    gz = LIB.with_name(LIB.name + ".gz")
+    if LIB.exists():
+        text = LIB.read_text()
+    elif gz.exists():
+        text = gzip.decompress(gz.read_bytes()).decode()
+    else:
         return None
-    text = LIB.read_text()
     start = text.index('cell ("sky130_fd_sc_hd__dfxtp_1")')
     end = text.index('cell ("', start + 10)
     block = text[start:end]

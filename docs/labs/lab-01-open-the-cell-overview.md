@@ -60,8 +60,8 @@ If you haven't set up the workbench yet, do
    ```
 
    ```
-   8.3.681
-   Netgen 1.5.323 compiled on Tue Aug 25 11:33:45 AM CEST 2026
+   8.3.706
+   Netgen 1.5.332 compiled on Mon Nov 23 04:12:51 PM CET 2026
    ** ngspice-47 : Circuit level simulation program
    ```
 
@@ -491,7 +491,7 @@ How does the library offer more drive strength for the same logic?
    both? Then show `sky130_fd_sc_hd__inv_8` the same way and read its corner. KLayout fits each
    cell to the window, so compare the numbers rather than the size on screen.
 
-   ![`inv_8` in KLayout, with the pointer on its top-right corner: `xy` reads about 4.14 and 2.72.](../assets/img/ad104-l01-11-klayout-inv8.png){fig-alt="KLayout, maximised. On the left, the Cells panel lists the library's cells with sky130_fd_sc_hd__inv_8 highlighted in bold. In the middle, the inv_8 layout: a wide cell with many poly fingers between two blue rails, inside a magenta outline. On the right, the Layers panel. In the status bar at the bottom, xy reads 4.13840 and 2.72068."}
+   ![`inv_8` in KLayout, with the pointer on its top-right corner: `xy` reads about 4.14 and 2.72.](../assets/img/ad104-l01-11-klayout-inv8.png){fig-alt="KLayout, maximised. On the left, the Cells panel lists the library's cells with sky130_fd_sc_hd__inv_8 highlighted in bold. In the middle, the inv_8 layout: a wide cell with many poly fingers between two blue rails, inside a magenta outline. On the right, the Layers panel and, under it, the EM Export panel. In the status bar at the bottom, xy reads 4.14313 and 2.71933."}
 
    <details>
    <summary>Answer</summary>

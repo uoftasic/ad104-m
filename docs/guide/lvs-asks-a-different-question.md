@@ -42,6 +42,21 @@ Final result: Circuits match uniquely.
 
 The word "uniquely" means that netgen found exactly one correspondence between the two circuits. A symmetric circuit can have several, and when it does, netgen says so.
 
+netgen prints the same final result when every device is wired as the schematic says but one has
+a different W or L. The report then goes on with `Property errors were found.`, or, when the
+device is inside a cell the block places, with that cell's name under `The following cells had
+property errors:`. Further up, after `with property errors.`, it lists each device and the value
+on each side:
+
+```
+Netlists match uniquely with property errors.
+sky130_fd_pr__nfet_01v8:0 vs. sky130_fd_pr__nfet_01v8:M1:
+ w circuit1: 0.55   circuit2: 0.65   (delta=16.7%, cutoff=1%)
+```
+
+Circuit 1 is your layout and circuit 2 the schematic, so this nfet is 0.55 µm wide where the
+schematic's `XM1` is 0.65 µm. A report like this is not a match, and `make` fails it.
+
 ## Two failures to recognise
 
 ### "Netlists match uniquely" with "failed pin matching"

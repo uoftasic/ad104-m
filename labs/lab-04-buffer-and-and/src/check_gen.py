@@ -70,12 +70,43 @@ def read_netlist(cell: str):
     return ports, devices
 
 
+def property_errors(text: str) -> list[str]:
+    """netgen's property errors, one line per device parameter: a transistor wired
+    as in the schematic, with another W or L. netgen still ends with "Circuits
+    match uniquely." for these, then says "Property errors were found." (for a
+    cell inside the block, it lists the cell under "The following cells had
+    property errors:" instead), so a match alone is not a pass."""
+    found, cell, device = [], "", ""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("Subcircuit summary:") and i + 1 < len(lines):
+            m = re.match(r"Circuit 1:\s*(\S+)", lines[i + 1])
+            cell = m.group(1) if m else ""
+        m = re.match(r"(\S+?):(\S+) vs\. \S+?:(\S+):$", line)
+        if m:
+            kind = next((k for k in ("nfet", "pfet") if k in m.group(1)), m.group(1))
+            # A device in a subcell the cell places reads "n0/sky130_fd_pr__nfet_01v8:0": keep "n0".
+            name, ref = (n.split("/")[0] if "/" in n else "X" + n for n in m.group(2, 3))
+            device = (f"{kind} {name} in {cell}", ref)
+            continue
+        m = re.match(r"\s+(\w+) circuit1:\s*(\S+)\s+circuit2:\s*(\S+)", line)
+        if m and device:
+            name, unit = {"w": ("W", " um"), "l": ("L", " um")}.get(m.group(1).lower(), (m.group(1), ""))
+            found.append(f"{device[0]}: {name} = {m.group(2)}{unit}, and {m.group(3)}{unit} "
+                         f"in the schematic ({device[1]})")
+    if not found and re.search(r"Property errors were found|with property errors|cells had property errors", text):
+        found.append("netgen found property errors. Read the lines after \"with property errors\" in the report.")
+    return found
+
+
 def lvs_verdict(cell: str):
     path = RESULTS / f"{cell}.lvs.report"
     if not path.exists():
-        return "netgen wrote no report"
-    match = re.search(r"Final result:\s*(.+)", path.read_text())
-    return match.group(1).strip() if match else "unknown"
+        return "netgen wrote no report", []
+    text = path.read_text()
+    match = re.search(r"Final result:\s*(.+)", text)
+    verdict = match.group(1).strip() if match else "unknown"
+    return verdict, property_errors(text) if "Circuits match uniquely" in verdict else []
 
 
 def main() -> int:
@@ -85,7 +116,7 @@ def main() -> int:
 
     rep = read_report(args.cell)
     ports, devices = read_netlist(args.cell)
-    verdict = lvs_verdict(args.cell)
+    verdict, props = lvs_verdict(args.cell)
     problems: list[str] = []
 
     print()
@@ -112,9 +143,11 @@ def main() -> int:
             f"{len(devices)} transistors, and an inverter has two. Look for a device you\n"
             "      placed twice, or Fingers set above 1 in the device window."
         )
+    sizes_reported = False
     for kind, group in (("nfet", nfets), ("pfet", pfets)):
         model, w, l = WANT[kind]
         for d in group:
+            sizes_reported |= abs(d.get("l", 0) - l) > 1e-9 or abs(d.get("w", 0) - w) > 1e-9
             if abs(d.get("l", 0) - l) > 1e-9:
                 problems.append(f"A {kind} has L = {d.get('l', 0):g} um, not {l:g}. Set Length (um) in the device window.")
             if abs(d.get("w", 0) - w) > 1e-9:
@@ -161,6 +194,10 @@ def main() -> int:
 
     print()
     print(f"      LVS                    {verdict}")
+    if props:
+        print("        property errors:")
+        for p in props:
+            print(f"          {p}")
     print()
     if "Circuits match uniquely" not in verdict and not missing and len(devices) == 2:
         if "pin matching" in verdict:
@@ -175,6 +212,14 @@ def main() -> int:
                 "      usual cause is a wire that stops short of a device's pad or strip,\n"
                 "      or a guard ring with no tie to its rail."
             )
+    elif props and not sizes_reported:
+        problems.append(
+            "Netgen matched the circuit, and then found property errors: a transistor\n"
+            "      is wired as in the schematic, with another W or L.\n"
+            + "".join(f"        {p}\n" for p in props) +
+            "      Point at the device, press i, then q, and compare its W and L with the\n"
+            "      schematic's."
+        )
 
     if not problems:
         print("PASS  Two generated transistors, the right flavours, W and L, four ports,")

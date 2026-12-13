@@ -10,15 +10,21 @@ RESULTS = pathlib.Path(__file__).resolve().parents[1] / "results"
 MINE, THEIRS = "my_inv", "sky130_fd_sc_hd__inv_1"
 STAGES = 31
 
+# what the three ngspice decks print: delays and periods in s, capacitances in F
+NODE_CAPS = [
+    f"{who}_c{node}_{state}" for who in "mf" for node in "ya" for state in ("lo", "hi")
+]
+MEASUREMENTS = {"m_tphl", "m_tplh", "f_tphl", "f_tplh", "mper", "fper", *NODE_CAPS}
+
 REFERENCE = {
     "area_mine": 18.0,
     "area_theirs": 3.7536,
-    "m_tphl": 37.323,
-    "m_tplh": 88.430,
-    "f_tphl": 33.948,
-    "f_tplh": 81.506,
-    "mper": 2640.210,
-    "fper": 2033.620,
+    "m_tphl": 40.207,
+    "m_tplh": 95.438,
+    "f_tphl": 35.983,
+    "f_tplh": 86.402,
+    "mper": 2720.410,
+    "fper": 2137.825,
 }
 
 
@@ -56,17 +62,22 @@ def devices(cell):
 
 
 def caps(cell):
+    """Add up the C lines by what they connect: the output Y, the input A, and
+    the supply and well nets. A line between A and Y counts on both nodes."""
     path = RESULTS / f"{cell}.pex.spice"
-    total, on_out = 0.0, 0.0
+    on_y, on_a, supplies = 0.0, 0.0, 0.0
     for line in path.read_text().splitlines():
         m = re.match(r"^C\d+\s+(\S+)\s+(\S+)\s+([\d.eE+-]+)f", line)
         if not m:
             continue
-        a, b, val = m.group(1), m.group(2), float(m.group(3))
-        total += val
-        if "Y" in (a, b):
-            on_out += val
-    return total, on_out
+        ends, val = (m.group(1), m.group(2)), float(m.group(3))
+        if "Y" in ends:
+            on_y += val
+        if "A" in ends:
+            on_a += val
+        if "Y" not in ends and "A" not in ends:
+            supplies += val
+    return on_y, on_a, supplies
 
 
 def meas(logname):
@@ -76,9 +87,7 @@ def meas(logname):
     out = {}
     for line in path.read_text().splitlines():
         m = re.match(r"^(\w+)\s*=\s*([-\d.eE+]+)", line.strip())
-        if m and m.group(1) in {
-            "m_tphl", "m_tplh", "f_tphl", "f_tplh", "mper", "fper"
-        }:
+        if m and m.group(1) in MEASUREMENTS:
             out[m.group(1)] = float(m.group(2))
     return out
 
@@ -102,6 +111,7 @@ def main() -> int:
     dm, dt = devices(MINE), devices(THEIRS)
     tm = meas("fo4.log")
     tm.update(meas("ring.log"))
+    tm.update(meas("cap.log"))
 
     print()
     print("  THE SAME TWO TRANSISTORS, DRAWN TWICE")
@@ -127,14 +137,25 @@ def main() -> int:
         row("   drain junction perim", a.get("pd", 0), b.get("pd", 0), " um")
     print()
 
-    cm, cmo = caps(MINE)
-    ct, cto = caps(THEIRS)
-    row("extracted capacitance, total", cm, ct, " fF")
-    row("     ... of it on the output", cmo, cto, " fF")
+    ok = True
+    print("  CAPACITANCE, from the C lines (wiring and well)")
+    for label, mine, theirs in zip(
+        ("on the output Y", "on the input A", "between supply nets"),
+        caps(MINE), caps(THEIRS),
+    ):
+        row("   " + label, mine, theirs, " fF")
+    print("  CAPACITANCE, simulated: the C lines plus the junctions and gate")
+    if all(k in tm for k in NODE_CAPS):
+        def node(who, n):
+            return (tm[f"{who}_c{n}_lo"] + tm[f"{who}_c{n}_hi"]) / 2 * 1e15
+        row("   output node Y", node("m", "y"), node("f", "y"), " fF")
+        row("   input node A", node("m", "a"), node("f", "a"), " fF")
+    else:
+        print("      no measurement - read results/cap.log")
+        ok = False
     print()
 
     print("  DELAY, fan-out of 4")
-    ok = True
     pairs = [
         ("t_pHL", "m_tphl", "f_tphl"),
         ("t_pLH", "m_tplh", "f_tplh"),
@@ -182,11 +203,13 @@ def main() -> int:
     print(f"      ring delay    {ratio_ring:5.2f} x  slower")
     print()
     print("      The two delay numbers disagree, and the disagreement is the lesson.")
-    print("      At fan-out 4 most of the load is the gate capacitance of the four")
-    print("      cells downstream, which is identical for both. In the ring each")
-    print("      stage drives one cell, so your own junction area is a much bigger")
-    print("      share of what has to be charged - and your junctions are about")
-    print("      four times theirs.")
+    print("      Most of the difference between the two output nodes is not in")
+    print("      the C lines. It is the drain junctions, which the transistor model")
+    print("      works out from ad and pd, and yours are about four times theirs.")
+    print("      At fan-out 4 most of the load is the gates of the four cells")
+    print("      downstream, nearly the same for both, so your junctions are a small")
+    print("      share of it. In the ring each stage drives one cell, so they are a")
+    print("      much bigger share.")
     print()
     print("      Layout parasitics are close to a fixed additive load. They vanish")
     print("      into the noise when a gate drives something big and they dominate")

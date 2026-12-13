@@ -5,8 +5,8 @@ the workbench image under a virtual screen, drives it with real mouse clicks and
 presses from a step file, and writes PNGs. It was built for the AD104 GUI spike in
 November 2026.
 
-It runs on `asic-edu/gui-rig:2026.08`, which is `hpretl/iic-osic-tools:2026.08` plus
-fluxbox, xterm, the X11 utilities and ImageMagick. Magic is 8.3.681.
+It runs on `asic-edu/gui-rig:2026.11`, which is `hpretl/iic-osic-tools:2026.11` plus
+fluxbox, xterm, the X11 utilities and ImageMagick. Magic is 8.3.706.
 
 ## Running it
 
@@ -22,7 +22,7 @@ RIG_DISPLAY=66 scripts/screenshots/magic/shot.sh -o /tmp/shots-l01 \
 |---|---|---|
 | `-s SRC` | folder mounted read-only at `/src`; `work` copies from it | the repo or worktree that holds this folder |
 | `-o OUT` | where the PNGs, a `.txt` next to each PNG, and `rig.log` go. Keep it outside the repo, and copy only the PNGs a page uses into `docs/assets/img/` | `./out` |
-| `-i IMAGE` | the image | `asic-edu/gui-rig:2026.08` |
+| `-i IMAGE` | the image | `asic-edu/gui-rig:2026.11` |
 
 Environment: `SCREEN` (default `1600x1000`), `RIG_DISPLAY` (X display number inside the
 container, a bare number such as `66`, default `57`; the KLayout rig wants `:66`),
@@ -147,7 +147,7 @@ work copy. Passing it on Magic's command line also works, but then Magic prints
 
 ## Pitfalls
 
-Each of these happened in this image during the spike.
+Each of these happened in the 2026.08 image during the spike.
 
 - **Keys act where the pointer is.** Magic's layout keys work only while the pointer is
   over the drawing area. A key pressed with the pointer over the scrollbar or the title

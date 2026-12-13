@@ -39,13 +39,42 @@ def read_report(cells):
     return fast, full, why
 
 
+def property_errors(text: str) -> list[str]:
+    """netgen's property errors, one line per device parameter: a transistor wired
+    as in the schematic, with another W or L. netgen still ends with "Circuits
+    match uniquely." for these, then says "Property errors were found." (for a
+    cell inside the block, it lists the cell under "The following cells had
+    property errors:" instead), so a match alone is not a pass."""
+    found, cell, device = [], "", ""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("Subcircuit summary:") and i + 1 < len(lines):
+            m = re.match(r"Circuit 1:\s*(\S+)", lines[i + 1])
+            cell = m.group(1) if m else ""
+        m = re.match(r"(\S+?):(\S+) vs\. \S+?:(\S+):$", line)
+        if m:
+            kind = next((k for k in ("nfet", "pfet") if k in m.group(1)), m.group(1))
+            # A device in a subcell the cell places reads "n0/sky130_fd_pr__nfet_01v8:0": keep "n0".
+            name, ref = (n.split("/")[0] if "/" in n else "X" + n for n in m.group(2, 3))
+            device = (f"{kind} {name} in {cell}", ref)
+            continue
+        m = re.match(r"\s+(\w+) circuit1:\s*(\S+)\s+circuit2:\s*(\S+)", line)
+        if m and device:
+            name, unit = {"w": ("W", " um"), "l": ("L", " um")}.get(m.group(1).lower(), (m.group(1), ""))
+            found.append(f"{device[0]}: {name} = {m.group(2)}{unit}, and {m.group(3)}{unit} "
+                         f"in the schematic ({device[1]})")
+    if not found and re.search(r"Property errors were found|with property errors|cells had property errors", text):
+        found.append("netgen found property errors. Read the lines after \"with property errors\" in the report.")
+    return found
+
+
 def lvs(cell):
     path = RESULTS / f"{cell}.lvs.report"
     if not path.exists():
         return "no report"
     text = path.read_text()
     if "Circuits match uniquely" in text:
-        return "match"
+        return "wrong W or L" if property_errors(text) else "match"
     match = re.search(r"Final result:\s*(.+)", text)
     return match.group(1).strip().rstrip(".") if match else "unknown"
 
@@ -120,7 +149,16 @@ def main() -> int:
             )
         if fast.get(c, 1) or full.get(c, 1):
             problems.append(f"{c} has DRC violations: " + "; ".join(why[c]))
-        if v != "match" and not missing:
+        if v == "wrong W or L":
+            problems.append(
+                f"{c}: netgen matched the circuit, and then found property errors: a\n"
+                "      transistor in a cell it places has a W or L that differs from the\n"
+                "      schematic's.\n"
+                + "".join(f"        {p}\n" for p in property_errors((RESULTS / f"{c}.lvs.report").read_text())) +
+                "      Wiring the cells together doesn't change their transistors, so look for\n"
+                "      an edit inside my_inv or my_nand2 and put it back."
+            )
+        elif v != "match" and not missing:
             if "pin matching" in v:
                 problems.append(
                     f"{c}: netgen matched the circuit and could not match the pin names.\n"

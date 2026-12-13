@@ -2,8 +2,9 @@
 *
 * Fan-out-of-4 is the standard way to quote a gate delay, because it is roughly
 * what a gate drives in a real design. Both halves of this deck see an
-* identical input edge and an identical load; the ONLY difference between them
-* is the geometry the two cells were drawn with.
+* identical input edge, and each drives four copies of itself: the same
+* transistors, so the same gate capacitance, with only the copies' input wiring
+* different. The rest of the difference is the geometry of the driving cell.
 .lib $PDK_ROOT/sky130A/libs.tech/ngspice/sky130.lib.spice tt
 .include my_inv.pex.spice
 .include sky130_fd_sc_hd__inv_1.pex.spice

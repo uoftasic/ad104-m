@@ -6,7 +6,9 @@
 #     -nn /foss/pdks/sky130A/libs.tech/klayout/tech/sky130A.lyt \
 #     /foss/pdks/sky130A/libs.ref/sky130_fd_sc_hd/gds/sky130_fd_sc_hd.gds
 #
-# WS needs only env.sh (no plugin). Coordinates are for 1280x800 with the window maximised.
+# WS needs only env.sh (no plugin). Coordinates are for 1280x800 with the window maximised,
+# in the 2026.11 image, where the EM Export panel (the image's klayout_em_export package)
+# opens on the right and narrows the layout view.
 wait '^KLayout 0\.30.*sky130_fd_sc_hd\.gds' 120
 since layout-shown
 sleep 3
@@ -43,7 +45,7 @@ click 288 650
 wait '^KLayout 0\.30.*sky130_fd_sc_hd__inv_1\]' 30
 sleep 2
 # The pointer on the top-right corner of inv_1's outline: about 1.38 and 2.72.
-move 903 188
+move 737 188
 sleep 1.5
 shot k01-inv1
 crop k01-inv1 1280x772+0+0 k01-inv1-window
@@ -61,7 +63,7 @@ wait '^KLayout 0\.30.*sky130_fd_sc_hd__inv_8\]' 30
 sleep 2
 # The pointer on the top-right corner of the cell's outline (the magenta areaid box); the
 # status bar's xy readout then reads about 4.14 and 2.72.
-move 1081 237
+move 770 333
 sleep 1.5
 shot k01-inv8
 crop k01-inv8 1280x772+0+0 l01-11-klayout-inv8

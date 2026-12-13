@@ -33,10 +33,10 @@ the foundry's inverter and one from the Lab 03 reference inverter, and measures 
 
 | | period | frequency | one stage |
 |---|---|---|---|
-| the foundry's `inv_1` | 2033.6 ps | 491.7 MHz | **32.80 ps** |
-| the Lab 03 reference inverter | 2640.2 ps | 378.8 MHz | **42.58 ps** |
+| the foundry's `inv_1` | 2137.8 ps | 467.8 MHz | **34.48 ps** |
+| the Lab 03 reference inverter | 2720.4 ps | 367.6 MHz | **43.88 ps** |
 
-So **33 picoseconds** is the floor: the delay of one gate in SKY130 at 1.8 V driving nothing but a
+So **34 picoseconds** is the floor: the delay of one gate in SKY130 at 1.8 V driving nothing but a
 copy of itself. Every other delay on this page can be counted in multiples of it.
 
 ## A real path
@@ -45,36 +45,36 @@ The capstone block is a flip-flop, two AND gates and a buffer, placed in a row 1
 you extract it with parasitics, apply a clock edge and watch Y, you get these numbers:
 
 ```
-      CLK rise -> Y rise        536.17 ps    (measured on your extracted layout)
+      CLK rise -> Y rise        601.05 ps    (measured on your extracted layout)
       D setup at the flop       103.32 ps    (sky130_fd_sc_hd__tt_025C_1v80.lib)
-      shortest legal period     639.49 ps
-      f_max                    1563.75 MHz
+      shortest legal period     704.37 ps
+      f_max                    1419.71 MHz
 ```
 
-That works out to **1.56 GHz**, for four levels of logic and almost no wire.
+That works out to **1.42 GHz**, for four levels of logic and almost no wire.
 
 The two delays in it come from two different places:
 
-- **The 536 ps is simulated** on your own geometry, with every parasitic capacitance Magic could
+- **The 601 ps is simulated** on your own geometry, with every parasitic capacitance Magic could
   find.
 - **The 103 ps is looked up** in `sky130_fd_sc_hd__tt_025C_1v80.lib`, the same Liberty file the
   digital track synthesises against in [DD103](https://uoftasic.com/dd103/). Setup time depends
   on the flip-flop's internals, so you can't get it from your own layout. This is the point
   where the analog and digital tracks read the same file.
 
-536 ps is **16 inverter delays** for only four gates, so it isn't the number of
+601 ps is **17 inverter delays** for only four gates, so it isn't the number of
 gates that makes the path slow. Most of it is the flip-flop's clock-to-Q, and the two `and2_0`
 cells you are given are the weakest AND in the library.
 
 ## Why a real chip runs at 200 MHz
 
-The gap between your 1.56 GHz and a real chip's 200 MHz comes out of the same arithmetic, and you
+The gap between your 1.42 GHz and a real chip's 200 MHz comes out of the same arithmetic, and you
 can follow it one term at a time.
 
 **Logic depth.** Four levels of logic is a toy. A real critical path, such as a 32-bit adder carry
 chain, a cache tag comparison, or a decoder feeding a mux tree, is routinely twenty to forty
-levels deep. At the same cost per level, about 134 ps (536 ps over four levels), that comes to
-2.7–5.4 ns before any of the terms below.
+levels deep. At the same cost per level, about 150 ps (601 ps over four levels), that comes to
+3.0–6.0 ns before any of the terms below.
 
 **Wires.** Your capstone's longest net is about 2 µm. A net crossing a modest block is hundreds
 of microns long, and a bus crossing a die is millimetres. Wire delay grows roughly with the
@@ -92,7 +92,7 @@ and every picosecond of disagreement comes straight off the time budget.
 the slow-slow corner, at 125 °C and low supply, where everything is 30–50 % worse, and the chip
 still has to work there.
 
-If you stack all of those on the 1.56 GHz you measured, a few hundred megahertz is what is left.
+If you stack all of those on the 1.42 GHz you measured, a few hundred megahertz is what is left.
 Nobody has to be careless for that to happen; it's what the arithmetic gives.
 
 ## The trade-offs
@@ -107,7 +107,7 @@ You can attack every one of those terms, and every attack costs something you al
 | less self-load | pack the layout tighter | an afternoon of your time (Lab 05 measures what it buys) |
 | more headroom | pipeline it: cut the path with another flip-flop | latency, and a flip-flop's worth of area and power |
 
-Lab 05 measures the fourth row directly: in a ring, the loosely drawn Lab 03 inverter is 30 %
+Lab 05 measures the fourth row directly: in a ring, the loosely drawn Lab 03 inverter is 27 %
 slower than the foundry's, even though the transistors are identical.
 
 Because none of these moves is free, a synthesis and place-and-route tool has to choose among
